@@ -48,3 +48,11 @@ for pair in 'condition 1' 'prepare 2' 'step1 3' 'step2 4' 'step3 5' 'step4 6' 'd
   esac
 done
 echo 'verified all eight DGL stage plans'
+sed -E 's/"stage": "decode"/"stage": "prepare"/;s/"completed": 7/"completed": 2/;s/"diagnostic": true/"diagnostic": false/;s/"source_width": 512/"source_width": 1101/;s/"source_height": 640/"source_height": 1399/;s/"width": 512/"width": 1152/;s/"height": 640/"height": 1408/' request.json > big
+mv big request.json
+sha256sum request.json | cut -d' ' -f1 | ./route > out
+grep -q 'width = 1152, height = 1408' out
+sed 's/"width": 1152/"width": 512/' request.json > bad
+mv bad request.json
+sha256sum request.json | cut -d' ' -f1 | ./route | grep -q 'HOLD policy'
+echo 'verified full-detail plan and refused downscale'

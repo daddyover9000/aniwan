@@ -78,6 +78,9 @@ pub struct Request {
     exclusive: bool
     driver: u64
     free_tier: bool
+    diagnostic: bool
+    source_width: u64
+    source_height: u64
     width: u64
     height: u64
     frames: u64
@@ -95,29 +98,34 @@ pub struct Plan {
     total_frames: u64
     resources: bool
     dgl: str
+    crop_x: u64
+    crop_y: u64
     argv: str
     proof: str
 }
 
 pub fn plan(r: Request, source: str, proof: str) -> Plan {
-    let bad = Plan { status: "Hold", prompt: "", stage: "", expert: "", first: 0, last: 0, total_frames: 0, resources: false, dgl: "", argv: "", proof: "" }
+    let bad = Plan { status: "Hold", prompt: "", stage: "", expert: "", first: 0, last: 0, total_frames: 0, resources: false, dgl: "", crop_x: 0, crop_y: 0, argv: "", proof: "" }
     let d = decide(r.shot)
     if !d.valid || !quality(r.qa) || r.number == 0 || r.number > r.count || r.count > 10000 { return bad }
     if r.prompt.trim() == "" || r.source_hash != source || source == digest("") { return bad }
     if r.number == 1 && (r.prior_end != "" || r.shot.prior != Side.None) { return bad }
     if r.number > 1 && r.prior_end != source { return bad }
-    if r.width != 512 || r.height != 640 || r.frames != 17 || r.fps != 8 { return bad }
+    if r.source_width == 0 || r.source_height == 0 || r.source_width > 8192 || r.source_height > 8192 { return bad }
+    if r.width != aligned(r.source_width) || r.height != aligned(r.source_height) { return bad }
+    if r.diagnostic && (r.width != 512 || r.height != 640) { return bad }
+    if r.frames != 17 || r.fps != 8 { return bad }
     let n = r.completed
     let phases = ["encode", "condition", "prepare", "step1", "step2", "step3", "step4", "decode"]
     if n >= 8 || (n > 0 && !r.previous_reviewed) { return bad }
     let step = phases[n].clone()
     if step != r.stage { return bad }
     let role = if n == 3 || n == 4 { "high" } else if n == 5 || n == 6 { "low" } else { "none" }
-    let ready = r.sm == 75 && r.driver >= 580 && r.free_tier && r.exclusive && r.host >= 8192 && r.vram >= 13312 && r.disk >= 8192 && r.disk <= r.total && r.disk > r.total / 5
+    let ready = r.diagnostic && r.sm == 75 && r.driver >= 580 && r.free_tier && r.exclusive && r.host >= 8192 && r.vram >= 13312 && r.disk >= 8192 && r.disk <= r.total && r.disk > r.total / 5
     let text = cue(r.shot, d)
     let start = (r.number - 1) * 16
     let prompt = r.prompt
-    Plan { status: "PlanOnly", prompt: "$prompt $text", stage: step.clone(), expert: role, first: start, last: start + 16, total_frames: r.count * 16 + 1, resources: ready, dgl: script(step, "$prompt $text"), argv: "sd-cli -M dgl --script $step.dgl --run-once on --backend cuda0 --params-backend disk --mmap --max-vram cuda0=11 --max-ram 6 --disable-prefetch --vae-tiling --temporal-tiling --threads 2 --lora-apply-mode forward -v", proof: proof.clone() }
+    Plan { status: "PlanOnly", prompt: "$prompt $text", stage: step.clone(), expert: role, first: start, last: start + 16, total_frames: r.count * 16 + 1, resources: ready, dgl: script(step, "$prompt $text", r.width, r.height), crop_x: (r.width - r.source_width) / 2, crop_y: (r.height - r.source_height) / 2, argv: "sd-cli -M dgl --script $step.dgl --run-once on --backend cuda0 --params-backend disk --mmap --max-vram cuda0=11 --max-ram 6 --disable-prefetch --vae-tiling --temporal-tiling --threads 2 --lora-apply-mode forward -v", proof: proof.clone() }
 }
 
 pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
@@ -193,4 +201,11 @@ test "runtime guard rejects stale and depleted samples" {
     assert resource_ok(11020, 3302, 30000, 114688, 61, false)
     assert !resource_ok(11020, 3302, 30000, 114688, 61, true)
     assert !resource_ok(11020, 3302, 20000, 114688, 61, false)
+}
+
+pub fn aligned(n: u64) -> u64 { ((n + 63) / 64) * 64 }
+
+test "retain every source sample and pad both axes" {
+    assert aligned(1101) == 1152 && aligned(1399) == 1408
+    assert aligned(640) == 640 && aligned(641) == 704
 }
