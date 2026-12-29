@@ -1,13 +1,19 @@
 name: AniWan preview public mirror
 "on":
   workflow_dispatch:
+    inputs:
+      task:
+        required: true
+        type: choice
+        default: verify-only
+        options: [verify-only, weights, control]
 permissions: {}
 concurrency:
   group: aniwan-preview-public-mirror
   cancel-in-progress: false
 jobs:
   mirror:
-    if: github.repository == 'daddyover9000/aniwan' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    if: github.repository == 'daddyover9000/aniwan' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.task == 'weights'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     permissions:
@@ -36,3 +42,35 @@ jobs:
           HF_XET_HIGH_PERFORMANCE: '0'
           HF_XET_NUM_CONCURRENT_RANGE_GETS: '2'
         run: '"$RUNNER_TEMP/hf-env/bin/python" -B mirror.py'
+  control-test:
+    if: github.repository == 'daddyover9000/aniwan' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.task != 'weights'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - working-directory: worldsmith-control-v1
+        run: sha256sum -c SHA256SUMS && bash ci.sh
+  control-publish:
+    needs: control-test
+    if: inputs.task == 'control'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: --no-cache-dir --require-hashes -r colab-hf-mirror-01/runner.lock
+      - working-directory: worldsmith-control-v1
+        env:
+          HF_OIDC_RESOURCE: Quincy518/aniwan-preview-1
+          HF_HUB_DISABLE_TELEMETRY: '1'
+        run: sha256sum -c SHA256SUMS && "$RUNNER_TEMP/venv/bin/python" -B publish.py
