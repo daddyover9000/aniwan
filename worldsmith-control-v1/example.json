@@ -1,0 +1,1 @@
+{"number":1,"intent":"Locomotion","first":0,"second":0,"prompt":"A small brass automaton walks across a workshop floor.","source_kind":"original","source_authorized":false,"source":null,"quality":{"width":512,"height":640,"frames":17,"fps":8,"steps":4,"seed":42,"shift":3,"sampler":"euler","precision":"original","seko":1.0,"physalign":0.5}}

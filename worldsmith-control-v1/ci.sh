@@ -1,0 +1,20 @@
+set -euo pipefail
+work=$(mktemp -d)
+archive=blood-0.0.25-linux-x86_64.tar.gz
+curl --proto '=https' --proto-redir '=https' -fsSL --max-time 300 "https://github.com/anomalyco/blood/releases/download/v0.0.25/$archive" -o "$work/$archive"
+echo "0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  $work/$archive" | sha256sum -c -
+tar xzf "$work/$archive" -C "$work" --no-same-owner
+bin=$(find "$work" -type f -name blood -print -quit)
+store=$(find "$work" -type d -name std-store -print -quit)
+if [[ -n "$store" ]]; then export BLOOD_STD_STORE="$store"; fi
+export BLOOD_CACHE_DIR="$work/cache"
+mkdir -p "$BLOOD_CACHE_DIR"
+"$bin" --version
+(
+ cd policy
+ "$bin" --db "$work/db" check
+ "$bin" --db "$work/db" test --engine vm
+ "$bin" --db "$work/db" build worldsmith.main -o "$work/route"
+)
+CONTROL_BIN="$work/route" python3 -B -m unittest -v test_control
+sha256sum "$work/route"
