@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "engine": {
+    "sd": "3375dd827b4865bdf7a90c4226702913e4a48130",
+    "ggml": "a40bdf1511f543cf722e34be2378e80351c90835"
+  },
+  "inputs": {
+    "high-i2v": {
+      "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+      "path": "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+      "bytes": 8748151296,
+      "sha256": "8fc5f726ccf1214e43c6a599bdef1e63daf7fab06e71fb74081416c4b9ce200b"
+    },
+    "low-i2v": {
+      "repo": "QuantStack/Wan2.2-I2V-A14B-GGUF",
+      "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+      "path": "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf",
+      "bytes": 8748151296,
+      "sha256": "54e2313ef7fbb169e72ab1d7cecdc90a04db01097c86f9f39097b8caacea50fb"
+    },
+    "high-i2v-lora": {
+      "repo": "lightx2v/Wan2.2-Lightning",
+      "revision": "4190d6064e18cf971b9c18bcf21712fc77231099",
+      "path": "Wan2.2-I2V-A14B-4steps-lora-rank64-Seko-V1/high_noise_model.safetensors",
+      "bytes": 1226958224,
+      "sha256": "e87fe5464a78132a90dd8000c8fc39e86c0df663abc701f7e2680e09e44b9e8d"
+    },
+    "low-i2v-lora": {
+      "repo": "lightx2v/Wan2.2-Lightning",
+      "revision": "4190d6064e18cf971b9c18bcf21712fc77231099",
+      "path": "Wan2.2-I2V-A14B-4steps-lora-rank64-Seko-V1/low_noise_model.safetensors",
+      "bytes": 1226958224,
+      "sha256": "8f42b7e1cc2f91cfb7cae7e972e18e051e2125d8070d8b33d715e37242d529d8"
+    },
+    "high-anime": {
+      "repo": "NullpoLab/AnimeGen-I2V-GGUF",
+      "revision": "fa6e65aa71021f96cba36eda1979114b7495e562",
+      "path": "I2V_high_noise_Q4_K_M.gguf",
+      "bytes": 9661569664,
+      "sha256": "75faa2aee1b2a9a6d0dfd6b84524b7c0eaa0aaacee08706f98f358118f254c20"
+    },
+    "low-anime": {
+      "repo": "NullpoLab/AnimeGen-I2V-GGUF",
+      "revision": "fa6e65aa71021f96cba36eda1979114b7495e562",
+      "path": "I2V_low_noise_Q4_K_M.gguf",
+      "bytes": 9661569664,
+      "sha256": "02c32e0ff47463344c7bfe0b4bda371405a25e41d112f1732ae58267b707bd69"
+    },
+    "high-phys": {
+      "repo": "yrlyrl/wan2.2-i2v-a14b-physalign-lora",
+      "revision": null,
+      "path": "high_noise_expert/pytorch_lora_weights.safetensors",
+      "bytes": 613505200,
+      "sha256": "068902435b512e9886d3588035377c94c403f744b48c3d8497a8afb1c082e35f"
+    },
+    "low-phys": {
+      "repo": "yrlyrl/wan2.2-i2v-a14b-physalign-lora",
+      "revision": null,
+      "path": "low_noise_expert/pytorch_lora_weights.safetensors",
+      "bytes": 613505200,
+      "sha256": "71e8810c5717e28c1face51c4bffb467a5ec92127514f5db427522c49ed583ce"
+    }
+  },
+  "artifacts": {
+    "wan_2.1_vae.safetensors": {
+      "repo": "off-grid-ai/Video-Companions-GGUF",
+      "revision": "18b5ae5e93799acd6cd20819f898ff60f4b822d1",
+      "path": "wan_2.1_vae.safetensors",
+      "bytes": 253815318,
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b"
+    },
+    "umt5-xxl-encoder-Q4_K_M.gguf": {
+      "repo": "off-grid-ai/Video-Companions-GGUF",
+      "revision": "18b5ae5e93799acd6cd20819f898ff60f4b822d1",
+      "path": "umt5-xxl-encoder-Q4_K_M.gguf",
+      "bytes": 3655145312,
+      "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40"
+    },
+    "high-candidate.gguf": {
+      "bytes": 9113514592,
+      "sha256": "8aa36463b81d8f093585633e457ada41f8be4cb45685dfe71c775b3001a56a55",
+      "receipt": "df57ac72a4538e9d1fc4d572dc94b66d177a9fc20847b79b888ea871647c4d57",
+      "selected_ggml_types": {
+        "blocks.0.ffn.0.weight": 8,
+        "blocks.0.self_attn.q.weight": 1,
+        "blocks.10.ffn.0.weight": 8,
+        "blocks.10.self_attn.q.weight": 1,
+        "blocks.20.ffn.0.weight": 8,
+        "blocks.20.self_attn.q.weight": 1,
+        "blocks.30.ffn.0.weight": 8,
+        "blocks.30.self_attn.q.weight": 1,
+        "blocks.39.ffn.0.weight": 8,
+        "blocks.39.self_attn.q.weight": 1
+      },
+      "alignment": 32,
+      "header_bytes": 68064,
+      "source_code": {
+        "parser": "af1299ee1f2335a220987ed1e4e1bafdf043fc28fd1ff3f4c880fb2df70334c3",
+        "writer": "62181154542e0728d579a87abc285d62d0a1eea3066607e77ae5c014cea2c818",
+        "rowCode": "effc3f877063b44be0925cb1ab6a51d12febd7234d861d9ac50c1659c652da76"
+      }
+    },
+    "high_noise_model.safetensors": {
+      "bytes": 1226977424,
+      "sha256": "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e",
+      "payload": "3ef073b7e0be934adefc8ab183ceaa036cb66edc05b74f44279f37a50523b357",
+      "scale": 1.0,
+      "tensors": 1200,
+      "rank": 64
+    },
+    "high-physalign-native.safetensors": {
+      "bytes": 613564320,
+      "sha256": "3ac589a40b921c2a1f9982dce9e1adb7947bcfcbce0dede3d1f251cba07b9803",
+      "payload": "855da624eb144a0143e273a60edd2d90b66412cc2d8b8a4a8fccc173ee992e72",
+      "scale": 0.5,
+      "rank": 32,
+      "alpha": 32,
+      "tensors": 1200
+    },
+    "low-candidate.gguf": {
+      "bytes": 9113514592,
+      "sha256": "af93216da8b1f7c7e65e3542db4a5139f3bed0e49c28af58b69e1d6fc7860fdf",
+      "receipt": "acd99c1ba340c1841d7942115a1c1c48e87db6e3bd2f68e8e0c1e1e00de033f2",
+      "selected_ggml_types": {
+        "blocks.0.ffn.0.weight": 8,
+        "blocks.0.self_attn.q.weight": 1,
+        "blocks.10.ffn.0.weight": 8,
+        "blocks.10.self_attn.q.weight": 1,
+        "blocks.20.ffn.0.weight": 8,
+        "blocks.20.self_attn.q.weight": 1,
+        "blocks.30.ffn.0.weight": 8,
+        "blocks.30.self_attn.q.weight": 1,
+        "blocks.39.ffn.0.weight": 8,
+        "blocks.39.self_attn.q.weight": 1
+      },
+      "alignment": 32,
+      "header_bytes": 68064,
+      "source_code": {
+        "parser": "af1299ee1f2335a220987ed1e4e1bafdf043fc28fd1ff3f4c880fb2df70334c3",
+        "writer": "62181154542e0728d579a87abc285d62d0a1eea3066607e77ae5c014cea2c818",
+        "rowCode": "effc3f877063b44be0925cb1ab6a51d12febd7234d861d9ac50c1659c652da76"
+      }
+    },
+    "low_noise_model.safetensors": {
+      "bytes": 1226977424,
+      "sha256": "024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9",
+      "payload": "ce39cb5c7c440611ff712fdfec57af8e8f0073c84c343c615ac359187bbe4136",
+      "scale": 1.0,
+      "tensors": 1200,
+      "rank": 64
+    },
+    "low-physalign-native.safetensors": {
+      "bytes": 613564320,
+      "sha256": "44e4d3ea15fdeaea69a93e3f6a6815824fee61d410ffe3297e9e96e84bd054cf",
+      "payload": "040887f349a06c54ad229a14cd3bea1f24a0cf377187852699a2cdfa453e782c",
+      "scale": 0.5,
+      "rank": 32,
+      "alpha": 32,
+      "tensors": 1200
+    }
+  },
+  "templates": {
+    "encode": "ac0a13f91af0c70aa6ea1de321f921f1ed6229dac3ab0d9b7d27a45940cfaa34",
+    "condition": "cfddde5e4532fd50857bf69dd7130b6a681247bc0bf3acee9082b619928d07bf",
+    "prepare": "97a3f96240adbde592394a31b15f3bfced9120ded55a034edff06317f6496047",
+    "step1": "d1a0ede865d65a43de2b3e1c299462a6d8ee8c5ea907289c9a66374130aa6552",
+    "step2": "a70b56967aba5ae8b3b6c45fd34939413fb9d430fc2ed783c8128d3071219a02",
+    "step3": "43010c0c6dd42602c38d4ebcaf880ade0168014ca74f5465029b3fea13c4d980",
+    "step4": "bb7ea95f330fcad4abe574ea27941a0e392e60a03d6a7302908434ec29468796",
+    "decode": "79b4f4a6f8f09eda04b36199b1276843ee8ab64d3dc82f47fa8a1f12531e94be"
+  },
+  "transfer_bytes": 25817073302,
+  "recipe": {
+    "alpha": 0.25,
+    "parents": [
+      "Wan I2V Q4_K_S",
+      "AnimeGen I2V Q4_K_M"
+    ],
+    "output_types": {
+      "1": "F16",
+      "8": "Q8_0"
+    },
+    "seed": 42,
+    "width": 512,
+    "height": 640,
+    "frames": 17,
+    "fps": 8,
+    "prompt_encoder": [
+      128,
+      96
+    ],
+    "steps": 4,
+    "flow_shift": 3.0,
+    "scheduler": "simple",
+    "sampler": "euler",
+    "experts": [
+      "high",
+      "high",
+      "low",
+      "low"
+    ]
+  }
+}
