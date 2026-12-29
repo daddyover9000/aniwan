@@ -1,6 +1,15 @@
 # AniWan — local video model fusion research
 
-Experimental merging of [Wan 2.2 I2V A14B](https://github.com/Wan-Video/Wan2.2) and [AIdeaLab AnimeGen I2V](https://huggingface.co/aidealab/AnimeGen-I2V). Our target is high-quality, locally generated animation with a portable, hardware-aware workflow. This repository contains original experiments and research notes, not redistributed weights or copyrighted footage.
+Experimental merging of [Wan 2.2 I2V A14B](https://github.com/Wan-Video/Wan2.2) and [AIdeaLab AnimeGen I2V](https://huggingface.co/aidealab/AnimeGen-I2V). Our target is high-quality, locally generated animation with a portable, hardware-aware workflow. This repository contains original experiments and research notes. The separately published [premerged preview release](https://github.com/daddyover9000/aniwan/releases/tag/aniwan-v0.1.0-preview.1) provides the eight checked model files and their license notices; no copyrighted footage is included.
+
+## Verified Tesla T4 engineering update — 2026-12-29
+
+The exact published AniWan model package (25.82 GB, eight files) was installed and checksum-verified on a free Tesla T4. A **synthetic-input diagnostic** completed text encoding, noise preparation, all four Euler steps using the merged high and low experts and their matched Seko/PhysAlign adapters, then the native tiled VAE decoder. Every denoising step applied 1,200/1,200 tensors for each adapter. The four steps took 241.58 seconds, decode took 28.26 seconds, and total measured native stage time was 277.72 seconds (4m 38s, excludes installation and real image conditioning). The output contained 17 distinct RGB frames at 512×640, 8 fps. Minimum free VRAM during sampling was 3,302 MiB. All 33 indexed evidence files and frame order were independently verified.
+
+The input image-conditioning tensor was zero: this proves a numerical/media path on T4, **not a character-conditioned scene, contact physics, professional animation quality, or a completed fight**. The Intel Mac render remains a separate qualification.
+
+- [Detailed regression report](docs/2026-12-29-t4/REGRESSION.md)
+- [Preview source correction patch](docs/2026-12-29-t4/preview1-mask.patch) for intentional negative-infinity text-mask padding; six regression groups passed. Apply to a clean copy of the published preview kit, not a live or existing job. The model weights and original release remain unchanged.
 
 ## Verified baseline
 Both parent experts had matching tensor names and shapes (1,095 tensors per expert). First controlled candidate selected 10 attention/feed-forward matrices per expert, blending 75% Wan and 25% AnimeGen. The remaining tensors stayed unchanged. Mixed precision was deliberately chosen: small measured 4-bit merge trials erased much of the intended difference, while 8-/16-bit better retained it. Two resulting expert files were 9,113,514,592 bytes each. This is a selective blend, not a complete retrained or all-capable model.
