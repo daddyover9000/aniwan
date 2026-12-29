@@ -1,0 +1,15 @@
+fn main() {
+ first_frame = image::load("@RUN@/first-frame.png")
+ vae = load_vae("@MODELS@/wan_2.1_vae.safetensors", family = "wan2_2_i2v", params_backend = "disk")
+ rng = make_rng("cuda", seed = 42)
+ first_frame_pixels = tensor::unsqueeze(image::to_f32(first_frame, channels = 3), axis = 2)
+ condition_blank = tensor::full([512, 640, 17, 3, 1], 0.5)
+ condition_first = tensor::replace_slice(condition_blank, first_frame_pixels, axis = 2, start = 0)
+ condition_latent = vae_to_dit_latents(vae, vae_encode(vae, condition_first, rng = rng, tiling = tiling(enabled = true, tile_size_w = 160, tile_size_h = 160, target_overlap = 0.5)))
+ condition_shape = tensor::shape(condition_latent)
+ mask_blank = tensor::zeros([condition_shape[0], condition_shape[1], condition_shape[2], 4, 1])
+ first_mask = tensor::index_fill(mask_blank, axis = 2, indices = [0], value = 1)
+ video_concat = tensor::concat([first_mask, condition_latent], axis = 3)
+ tensor::save("@RUN@/concat.npy", video_concat)
+ return {concat = video_concat}
+}
