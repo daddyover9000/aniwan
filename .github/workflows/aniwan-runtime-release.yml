@@ -1,0 +1,63 @@
+name: AniWan standalone SM75 runtime draft
+"on":
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: aniwan-sm75-compile
+  cancel-in-progress: false
+jobs:
+  compile:
+    if: github.repository == 'daddyover9000/aniwan' && github.event.repository.private == false && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0fc2853c505dbf7a3d84ebdd733f807299eff3bf
+          persist-credentials: false
+      - name: Check exact release and native Linux controller
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 120 https://github.com/daddyover9000/aniwan/releases/download/aniwan-v0.1.0-preview.1/AniWan-preview1-kit.zip -o kit.zip
+          echo '4d3074fa03828afea5d4ccd256cd34b9f2d51b1fcbc2cb620cd17940496f9c30  kit.zip' | sha256sum -c -
+          unzip -q kit.zip
+          cd AniWan
+          python3 -B test_profile.py
+          python3 -B test_port.py
+          python3 -B test_coverage.py
+          bash runtime.sh policy
+          file build-t4/route | grep 'ELF 64-bit'
+      - name: Compile pinned engine and package standalone executables
+        working-directory: colab/t4-v1
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ci/build.sh
+          mkdir -p runtime/build-t4/bin runtime/licenses
+          cp bundle/bin/sd-cli runtime/build-t4/bin/
+          cp ../../AniWan/build-t4/route runtime/build-t4/
+          cp bundle/{provenance.txt,device-code.txt,needed.txt,cuda.json} runtime/
+          cp bundle/licenses/{ggml-LICENSE,sd-LICENSE} runtime/licenses/
+          cp -r bundle/licenses/engine runtime/licenses/
+          cp ../../LICENSE runtime/licenses/AniWan-LICENSE
+          cp ../../AniWan/src/profile.blood runtime/
+          cp ../../AniWan/package.blood runtime/
+          printf '%s\n' 'Experimental Linux x86_64 standalone preview 1 for T4. No GPU execution claimed. Requires NVIDIA driver, CUDA runtime and cuBLAS 13 on the destination. No CUDA libraries or weights included.' > runtime/README.txt
+          printf 'engine_checkout=0fc2853c505dbf7a3d84ebdd733f807299eff3bf\nrun=%s\n' "$GITHUB_RUN_ID" >> runtime/provenance.txt
+          sha256sum ../../kit.zip >> runtime/provenance.txt
+          (cd runtime/build-t4 && sha256sum bin/sd-cli > cli.sha256 && sha256sum route > route.sha256)
+          test -z "$(find runtime -type l -o -name '*.so*' -o -name '*.gguf' -o -name '*.safetensors')"
+          (cd runtime && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          tar -czf ../../aniwan-linux-sm75-preview1.tar.gz runtime
+          cd ../..
+          sha256sum aniwan-linux-sm75-preview1.tar.gz | tee aniwan-linux-sm75-preview1.tar.gz.sha256
+      - name: Upload draft only for independent inspection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create aniwan-runtime-sm75-v0.1.0-preview.1 --repo daddyover9000/aniwan --target "$GITHUB_SHA" --draft --prerelease --title 'AniWan standalone T4 Linux runtime preview 1' --notes 'Compile-only Linux x86_64 binaries. Requires CUDA 13 runtime and cuBLAS 13. No proprietary CUDA libraries, models or GPU validation included.' aniwan-linux-sm75-preview1.tar.gz aniwan-linux-sm75-preview1.tar.gz.sha256
