@@ -6,7 +6,7 @@ name: AniWan preview public mirror
         required: true
         type: choice
         default: verify-only
-        options: [verify-only, weights, control]
+        options: [verify-only, weights, control, studio-v2]
 permissions: {}
 concurrency:
   group: aniwan-preview-public-mirror
@@ -43,7 +43,7 @@ jobs:
           HF_XET_NUM_CONCURRENT_RANGE_GETS: '2'
         run: '"$RUNNER_TEMP/hf-env/bin/python" -B mirror.py'
   control-test:
-    if: github.repository == 'daddyover9000/aniwan' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.task != 'weights'
+    if: github.repository == 'daddyover9000/aniwan' && github.ref == 'refs/heads/main' && github.event.repository.private == false && (inputs.task == 'verify-only' || inputs.task == 'control')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -74,3 +74,52 @@ jobs:
           HF_OIDC_RESOURCE: Quincy518/aniwan-preview-1
           HF_HUB_DISABLE_TELEMETRY: '1'
         run: sha256sum -c SHA256SUMS && "$RUNNER_TEMP/venv/bin/python" -B publish.py
+
+  studio-v2:
+    if: github.repository == 'daddyover9000/aniwan' && github.ref == 'refs/heads/main' && github.event.repository.private == false && inputs.task == 'studio-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --only-binary=:all: --no-cache-dir --require-hashes -r colab-hf-mirror-01/runner.lock
+      - working-directory: worldsmith-control-v2
+        env:
+          HF_OIDC_RESOURCE: Quincy518/aniwan-preview-1
+          HF_HUB_DISABLE_TELEMETRY: '1'
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" - <<'PYTHON'
+          import logging,os,hashlib,re
+          from pathlib import Path
+          from huggingface_hub import HfApi,CommitOperationAdd
+          logging.disable(logging.CRITICAL)
+          def need(x):
+              if not x: raise SystemExit('verification held')
+          repo='Quincy518/aniwan-preview-1'
+          need(os.environ['HF_OIDC_RESOURCE']==repo and not os.getenv('HF_TOKEN'))
+          base='2ef4fed6221d12eb2ea313fde876acbe5a95baf4'
+          api=HfApi(endpoint='https://huggingface.co')
+          m=api.model_info(repo)
+          need(m.sha==base and not m.private and not m.gated)
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          index=Path('SHA256SUMS').read_bytes()
+          need(sha(index)=='60582fb4a712a640095d5105860d53a93a491475d5b9fcb7763d760149e0b80d')
+          files={'SHA256SUMS':index}
+          for line in index.decode().splitlines():
+              h,n=line.split('  ')
+              p=Path(n)
+              need(not p.is_absolute() and '..' not in p.parts and not p.is_symlink())
+              files[n]=p.read_bytes()
+              need(sha(files[n])==h)
+          ops=[CommitOperationAdd(path_in_repo='worldsmith-control-v2/'+k,path_or_fileobj=v) for k,v in files.items()]
+          try:
+              out=api.create_commit(repo_id=repo,parent_commit=base,operations=ops,commit_message='Add reviewed Worldsmith Blood v2 planning preview and CPU tests')
+          except Exception as e: raise SystemExit(type(e).__name__)
+          print('Verified source publication',out.oid)
+          PYTHON
