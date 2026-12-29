@@ -1,0 +1,50 @@
+namespace aniwan_port
+
+@derive(Copy, Eq, std.Json)
+pub enum Device {
+    IntelMac
+    ColabT4
+}
+
+@derive(Copy, Eq, std.Json)
+pub enum Route {
+    Hold
+    QualifyCuda
+}
+
+@derive(Copy, std.Json)
+pub struct Profile {
+    device: Device
+    sm: u64
+    vram_free_mib: u64
+    host_free_mib: u64
+    disk_free_mib: u64
+    total_disk_mib: u64
+    exclusive: bool
+    verified: bool
+    original_precision: bool
+}
+
+pub fn route(p: Profile) -> Route {
+    if p.device == Device.IntelMac || p.sm != 75 { return .Hold }
+    if !p.exclusive || !p.verified || !p.original_precision { return .Hold }
+    if p.vram_free_mib < 13312 || p.host_free_mib < 8192 { return .Hold }
+    if p.total_disk_mib == 0 || p.disk_free_mib > p.total_disk_mib || p.disk_free_mib < 8192 || p.disk_free_mib <= p.total_disk_mib / 5 { return .Hold }
+    .QualifyCuda
+}
+
+test "device and capacity separation" {
+    let p = Profile { device: .ColabT4, sm: 75, vram_free_mib: 13312, host_free_mib: 8192, disk_free_mib: 30000, total_disk_mib: 114688, exclusive: true, verified: true, original_precision: true }
+    assert route(p) == Route.QualifyCuda
+    p.device = .IntelMac
+    assert route(p) == Route.Hold
+    p.device = .ColabT4
+    p.original_precision = false
+    assert route(p) == Route.Hold
+    p.original_precision = true
+    p.vram_free_mib = 13311
+    assert route(p) == Route.Hold
+    p.vram_free_mib = 13312
+    p.disk_free_mib = 22000
+    assert route(p) == Route.Hold
+}
