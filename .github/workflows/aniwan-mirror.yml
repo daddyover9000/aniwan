@@ -1,0 +1,38 @@
+name: AniWan preview public mirror
+"on":
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: aniwan-preview-public-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.repository == 'daddyover9000/aniwan' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: colab-hf-mirror-01
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: colab-hf-mirror-01
+      - run: |
+          python3.12 -m venv "$RUNNER_TEMP/hf-env"
+          "$RUNNER_TEMP/hf-env/bin/python" -m pip install --only-binary=:all: --no-cache-dir --require-hashes -r runner.lock
+          python3 -B -m unittest -v test_mirror test_stage test_public
+      - name: Verify and mirror one joined file at a time
+        env:
+          HF_OIDC_RESOURCE: Quincy518/aniwan-preview-1
+          HF_HOME: ${{ runner.temp }}/hf-isolated
+          HF_HUB_DISABLE_PROGRESS_BARS: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_XET_CHUNK_CACHE_SIZE_BYTES: '0'
+          HF_XET_SHARD_CACHE_SIZE_LIMIT: '67108864'
+          HF_XET_HIGH_PERFORMANCE: '0'
+          HF_XET_NUM_CONCURRENT_RANGE_GETS: '2'
+        run: '"$RUNNER_TEMP/hf-env/bin/python" -B mirror.py'
