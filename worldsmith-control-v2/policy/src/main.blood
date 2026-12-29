@@ -94,12 +94,13 @@ pub struct Plan {
     last: u64
     total_frames: u64
     resources: bool
+    dgl: str
     argv: str
     proof: str
 }
 
 pub fn plan(r: Request, source: str, proof: str) -> Plan {
-    let bad = Plan { status: "Hold", prompt: "", stage: "", expert: "", first: 0, last: 0, total_frames: 0, resources: false, argv: "", proof: "" }
+    let bad = Plan { status: "Hold", prompt: "", stage: "", expert: "", first: 0, last: 0, total_frames: 0, resources: false, dgl: "", argv: "", proof: "" }
     let d = decide(r.shot)
     if !d.valid || !quality(r.qa) || r.number == 0 || r.number > r.count || r.count > 10000 { return bad }
     if r.prompt.trim() == "" || r.source_hash != source || source == digest("") { return bad }
@@ -116,7 +117,7 @@ pub fn plan(r: Request, source: str, proof: str) -> Plan {
     let text = cue(r.shot, d)
     let start = (r.number - 1) * 16
     let prompt = r.prompt
-    Plan { status: "PlanOnly", prompt: "$prompt $text", stage: step.clone(), expert: role, first: start, last: start + 16, total_frames: r.count * 16 + 1, resources: ready, argv: "sd-cli -M dgl --script $step.dgl --run-once on --backend cuda0 --params-backend disk --mmap --max-vram cuda0=11 --max-ram 6 --disable-prefetch --vae-tiling --temporal-tiling --threads 2 --lora-apply-mode forward -v", proof: proof.clone() }
+    Plan { status: "PlanOnly", prompt: "$prompt $text", stage: step.clone(), expert: role, first: start, last: start + 16, total_frames: r.count * 16 + 1, resources: ready, dgl: script(step, "$prompt $text"), argv: "sd-cli -M dgl --script $step.dgl --run-once on --backend cuda0 --params-backend disk --mmap --max-vram cuda0=11 --max-ram 6 --disable-prefetch --vae-tiling --temporal-tiling --threads 2 --lora-apply-mode forward -v", proof: proof.clone() }
 }
 
 pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
@@ -166,4 +167,30 @@ test "canonical digest and replay timing" {
     s.first = 0
     s.second = 0
     assert cue(s, decide(s)) == "Show a continuous change in light and silhouette without contact."
+}
+
+pub fn mask_cell(bits: u64, row_finite: bool, row_nonzero: bool, padding: bool) -> bool {
+    if !row_finite { return false }
+    if bits == 0 { return !padding && row_nonzero }
+    bits == 4286578688 && !row_nonzero
+}
+
+pub fn resource_ok(host: u64, vram: u64, disk: u64, total: u64, elapsed: u64, stale: bool) -> bool {
+    !stale && elapsed < 5400 && host >= 1536 && vram >= 1024 && disk >= 8192 && disk <= total && disk > total / 5
+}
+
+test "mask rejects negative zero NaN positive infinity or a broken prefix" {
+    assert mask_cell(0, true, true, false)
+    assert mask_cell(4286578688, true, false, true)
+    assert !mask_cell(2147483648, true, true, false)
+    assert !mask_cell(2139095040, true, false, true)
+    assert !mask_cell(2143289344, true, false, true)
+    assert !mask_cell(0, true, true, true)
+    assert !mask_cell(0, false, true, false)
+}
+
+test "runtime guard rejects stale and depleted samples" {
+    assert resource_ok(11020, 3302, 30000, 114688, 61, false)
+    assert !resource_ok(11020, 3302, 30000, 114688, 61, true)
+    assert !resource_ok(11020, 3302, 20000, 114688, 61, false)
 }

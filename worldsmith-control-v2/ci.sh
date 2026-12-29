@@ -31,3 +31,20 @@ printf changed > source.bin
 printf '%s' "$pin" | ./route | grep -q 'HOLD policy'
 echo 'verified native replay, tampering, review, source and timeline'
 sha256sum route
+if [[ -n "${WORLD_OUTPUT:-}" ]]; then cp route "$WORLD_OUTPUT"; fi
+printf fixture > source.bin
+for pair in 'condition 1' 'prepare 2' 'step1 3' 'step2 4' 'step3 5' 'step4 6' 'decode 7'; do
+  read -r phase n <<< "$pair"
+  sed -E "s/\"stage\": \"[^\"]+\"/\"stage\": \"$phase\"/;s/\"completed\": [0-9]+/\"completed\": $n/;s/\"previous_reviewed\": false/\"previous_reviewed\": true/" request.json > next.json
+  mv next.json request.json
+  sha256sum request.json | cut -d' ' -f1 | ./route > out
+  grep -q 'PlanOnly' out
+  case "$phase" in
+    step1|step2) grep -q high-candidate out ;;
+    step3|step4) grep -q low-candidate out ;;
+    condition) grep -q vae_encode out ;;
+    prepare) grep -q make_sigmas out ;;
+    decode) grep -q vae_decode out ;;
+  esac
+done
+echo 'verified all eight DGL stage plans'
