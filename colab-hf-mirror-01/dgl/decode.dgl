@@ -1,0 +1,8 @@
+fn main() {
+ vae = load_vae("@MODELS@/wan_2.1_vae.safetensors", family = "wan2_2_i2v", params_backend = "disk")
+ latent = tensor::load("@RUN@/step4.npy")
+ frames = vae_decode(vae, dit_to_vae_latents(vae, latent), tiling = tiling(enabled = true, temporal_tiling = true, tile_size_w = 160, tile_size_h = 160, target_overlap = 0.5))
+ tensor::save("@RUN@/frames.npy", frames)
+ saved = video::save("@RUN@/smoke.avi", {frames = frames, fps_num = 8, fps_den = 1})
+ return {output_path = saved}
+}

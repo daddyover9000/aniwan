@@ -1,0 +1,78 @@
+{
+  "Wan-AI/Wan2.2-I2V-A14B": {
+    "revision": "206a9ee1b7bfaaf8f7e4d81335650533490646a3",
+    "license": "apache-2.0",
+    "files": {},
+    "notices": {}
+  },
+  "Wan-AI/Wan2.1-I2V-14B-480P": {
+    "revision": "6b73f84e66371cdfe870c72acd6826e1d61cf279",
+    "license": "apache-2.0",
+    "files": {},
+    "notices": {
+      "Wan-AI--Wan2.1-I2V-14B-480P--LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  },
+  "aidealab/AnimeGen-I2V": {
+    "revision": "6278659f803518d72dd312a1f522e3b34b1afd72",
+    "license": "apache-2.0",
+    "files": {},
+    "notices": {
+      "aidealab--AnimeGen-I2V--LICENSE": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9"
+    }
+  },
+  "google/umt5-xxl": {
+    "revision": "66cb9e7e85526fe440a945569e42c72fb6cbc0ad",
+    "license": "apache-2.0",
+    "files": {},
+    "notices": {}
+  },
+  "QuantStack/Wan2.2-I2V-A14B-GGUF": {
+    "revision": "6c6717459277b9cd1f72579d78a0fd62a79e57dc",
+    "license": "apache-2.0",
+    "files": {
+      "HighNoise/Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf": true,
+      "LowNoise/Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf": true
+    },
+    "notices": {}
+  },
+  "lightx2v/Wan2.2-Lightning": {
+    "revision": "4190d6064e18cf971b9c18bcf21712fc77231099",
+    "license": "apache-2.0",
+    "files": {
+      "Wan2.2-I2V-A14B-4steps-lora-rank64-Seko-V1/high_noise_model.safetensors": true,
+      "Wan2.2-I2V-A14B-4steps-lora-rank64-Seko-V1/low_noise_model.safetensors": true
+    },
+    "notices": {}
+  },
+  "NullpoLab/AnimeGen-I2V-GGUF": {
+    "revision": "fa6e65aa71021f96cba36eda1979114b7495e562",
+    "license": "apache-2.0",
+    "files": {
+      "I2V_high_noise_Q4_K_M.gguf": true,
+      "I2V_low_noise_Q4_K_M.gguf": true
+    },
+    "notices": {}
+  },
+  "yrlyrl/wan2.2-i2v-a14b-physalign-lora": {
+    "revision": "6b4b8ed49c5120184c848447cf6149f3bc6cd4b7",
+    "license": "apache-2.0",
+    "files": {
+      "high_noise_expert/pytorch_lora_weights.safetensors": true,
+      "low_noise_expert/pytorch_lora_weights.safetensors": true
+    },
+    "notices": {}
+  },
+  "off-grid-ai/Video-Companions-GGUF": {
+    "revision": "18b5ae5e93799acd6cd20819f898ff60f4b822d1",
+    "license": "apache-2.0",
+    "files": {
+      "wan_2.1_vae.safetensors": true,
+      "umt5-xxl-encoder-Q4_K_M.gguf": true
+    },
+    "notices": {
+      "off-grid-ai--Video-Companions-GGUF--LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "off-grid-ai--Video-Companions-GGUF--NOTICE": "97f605ac54034cdb27fe824ff85aba4edc0455bb898c974720bf03566fb06d7d"
+    }
+  }
+}

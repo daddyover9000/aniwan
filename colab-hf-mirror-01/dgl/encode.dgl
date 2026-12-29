@@ -1,0 +1,7 @@
+fn main() {
+ te = load_text_encoder("@MODELS@/umt5-xxl-encoder-Q4_K_M.gguf", family = "wan2_2_i2v", params_backend = "disk", t5_path = "@MODELS@/umt5-xxl-encoder-Q4_K_M.gguf")
+ positive = encode_prompt(te, @PROMPT@, width = 128, height = 96)
+ tensor::save("@RUN@/crossattn.npy", positive.crossattn)
+ tensor::save("@RUN@/vector.npy", positive.vector)
+ return {positive = positive}
+}

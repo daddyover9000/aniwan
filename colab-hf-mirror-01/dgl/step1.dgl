@@ -1,0 +1,13 @@
+fn main() {
+ positive = {crossattn = tensor::load("@RUN@/crossattn.npy"), vector = tensor::load("@RUN@/vector.npy")}
+ model = load_dit("@MODELS@/high-candidate.gguf", family = "wan2_2_i2v", params_backend = "disk")
+ adapted = apply_loras(model, load_loras(["@MODELS@/high_noise_model.safetensors", "@MODELS@/high-physalign-native.safetensors"]), weights = [1.0, 0.5], mode = "forward", require_match = true)
+ video_concat = tensor::load("@RUN@/concat.npy")
+ pred = predictor(adapted, positive, concat = video_concat)
+ rng = make_rng("cuda", seed = 42)
+ sigmas = tensor::load("@RUN@/sigmas.npy")
+ start = tensor::load("@RUN@/start.npy")
+ result = sample(start, sigmas[0:2], predict = pred, method = "euler", rng = rng)
+ saved = tensor::save("@RUN@/step1.npy", result)
+ return {output_path = saved}
+}
