@@ -1,15 +1,15 @@
 # AniWan preview.1 • public mirror
 
-Use [CPU-first.ipynb](CPU-first.ipynb) with the reviewed kit directory at /content/colab-hf-mirror-01. Keep a private notebook copy. The public model destination is [Quincy518/aniwan-preview-1](https://huggingface.co/Quincy518/aniwan-preview-1). Publication and the final immutable commit are pending. No reader login, inference service or paid GPU is required for staging.
+Use [CPU-first.ipynb](CPU-first.ipynb) with the reviewed kit directory at /content/colab-hf-mirror-01. Keep a private notebook copy. The public model destination is [Quincy518/aniwan-preview-1](https://huggingface.co/Quincy518/aniwan-preview-1). Verified [complete revision](https://huggingface.co/Quincy518/aniwan-preview-1/tree/f06670c34bb54a6978c23dd4a05504bd5448be6c) from [the public mirror run](https://github.com/daddyover9000/aniwan/actions/runs/52625121878). No reader login, inference service or paid GPU is required for staging.
 
 ## Reader instructions
 
-Run the planner and offline tests first. After publication obtain the reviewed final 40-character commit from the trusted release record. Never substitute main, a tag or an intermediate commit. Use an isolated Python 3.10+ environment with huggingface_hub==1.19.0 for retrieval. The downloader specifies token=False for metadata and files and verifies each local file against the GitHub manifest.
+Run the planner and offline tests first. Use the pinned 40-character commit below. Never substitute main, a tag or an intermediate commit. Use an isolated Python 3.10+ environment with huggingface_hub==1.19.0 for retrieval. The downloader specifies token=False for metadata and files and verifies each local file against the GitHub manifest.
 
     python3 -B stage.py plan
     python3 -B -m unittest -q test_mirror test_stage test_public
-    python3 -B retrieve.py Quincy518/aniwan-preview-1 FINAL_COMMIT ./models --through condition
-    python3 -B retrieve.py Quincy518/aniwan-preview-1 FINAL_COMMIT ./models --through step3
+    python3 -B retrieve.py Quincy518/aniwan-preview-1 f06670c34bb54a6978c23dd4a05504bd5448be6c ./models --through condition
+    python3 -B retrieve.py Quincy518/aniwan-preview-1 f06670c34bb54a6978c23dd4a05504bd5448be6c ./models --through step3
     python3 -B stage.py verify --models ./models
 
 Repeated commands verify existing bytes. Partial HF transfer recovery depends on the SDK. For HTTP fallback use HF_HUB_DISABLE_XET=1 in a new process. For the original 17-part GitHub source use python3 -B stage.py download --models ./models. Keep only one writer. Stop on corruption, preserve evidence and use a fresh cache. No speedup has been measured.
