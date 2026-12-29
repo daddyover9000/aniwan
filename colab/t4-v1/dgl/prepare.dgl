@@ -1,0 +1,14 @@
+fn main() {
+ positive = {crossattn = tensor::load("@RUN@/crossattn.npy"), vector = tensor::load("@RUN@/vector.npy")}
+ rng = make_rng("cuda", seed = 42)
+ vae = load_vae("@MODELS@/wan_2.1_vae.safetensors", family = "wan2_2_i2v", params_backend = "disk")
+ base = tensor::zeros(latent_shape(vae, width = 512, height = 640, frames = 17))
+ low_model = load_dit("@MODELS@/low-candidate.gguf", family = "wan2_2_i2v", params_backend = "disk")
+ video_concat = tensor::load("@RUN@/concat.npy")
+ low_pred = predictor(low_model, positive, concat = video_concat)
+ sigmas = make_sigmas(low_pred, latent = base, steps = 4, scheduler = "simple", flow_shift = 3.0)
+ tensor::save("@RUN@/sigmas.npy", sigmas)
+ start = add_noise(low_pred, base, tensor::randn_like(base, rng = rng), sigma = sigmas[0])
+ tensor::save("@RUN@/start.npy", start)
+ return {start = start}
+}
