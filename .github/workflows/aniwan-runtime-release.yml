@@ -23,8 +23,8 @@ jobs:
           set -euo pipefail
           curl --proto '=https' --proto-redir '=https' -fsSL --max-time 120 https://github.com/daddyover9000/aniwan/releases/download/aniwan-v0.1.0-preview.1/AniWan-preview1-kit.zip -o kit.zip
           echo '4d3074fa03828afea5d4ccd256cd34b9f2d51b1fcbc2cb620cd17940496f9c30  kit.zip' | sha256sum -c -
-          unzip -q kit.zip
-          cd AniWan
+          unzip -q kit.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/AniWan"
           python3 -B test_profile.py
           python3 -B test_port.py
           python3 -B test_coverage.py
@@ -38,13 +38,13 @@ jobs:
           bash ci/build.sh
           mkdir -p runtime/build-t4/bin runtime/licenses
           cp bundle/bin/sd-cli runtime/build-t4/bin/
-          cp ../../AniWan/build-t4/route runtime/build-t4/
+          cp "$RUNNER_TEMP"/AniWan/build-t4/route runtime/build-t4/
           cp bundle/{provenance.txt,device-code.txt,needed.txt,cuda.json} runtime/
           cp bundle/licenses/{ggml-LICENSE,sd-LICENSE} runtime/licenses/
           cp -r bundle/licenses/engine runtime/licenses/
           cp ../../LICENSE runtime/licenses/AniWan-LICENSE
-          cp ../../AniWan/src/profile.blood runtime/
-          cp ../../AniWan/package.blood runtime/
+          cp "$RUNNER_TEMP"/AniWan/src/profile.blood runtime/
+          cp "$RUNNER_TEMP"/AniWan/package.blood runtime/
           printf '%s\n' 'Experimental Linux x86_64 standalone preview 1 for T4. No GPU execution claimed. Requires NVIDIA driver, CUDA runtime and cuBLAS 13 on the destination. No CUDA libraries or weights included.' > runtime/README.txt
           printf 'engine_checkout=0fc2853c505dbf7a3d84ebdd733f807299eff3bf\nrun=%s\n' "$GITHUB_RUN_ID" >> runtime/provenance.txt
           sha256sum ../../kit.zip >> runtime/provenance.txt
