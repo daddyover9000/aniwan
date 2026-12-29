@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "repository": "daddyover9000/aniwan",
+  "tag": "aniwan-v0.1.0-preview.1",
+  "files": {
+    "wan_2.1_vae.safetensors": {
+      "bytes": 253815318,
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+      "parts": [
+        {
+          "name": "wan_2.1_vae.safetensors.part001",
+          "bytes": 253815318,
+          "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b"
+        }
+      ]
+    },
+    "umt5-xxl-encoder-Q4_K_M.gguf": {
+      "bytes": 3655145312,
+      "sha256": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+      "parts": [
+        {
+          "name": "umt5-xxl-encoder-Q4_K_M.gguf.part001",
+          "bytes": 1900000000,
+          "sha256": "deb90cbc822a34b668de2dceb99d1bac07b6b10f3205e7d95c2928b7a2273eb1"
+        },
+        {
+          "name": "umt5-xxl-encoder-Q4_K_M.gguf.part002",
+          "bytes": 1755145312,
+          "sha256": "30c33107f72a764f9fc1a89340acd5c48c4666e7b837ee4ad2b6695634a4663d"
+        }
+      ]
+    },
+    "high-candidate.gguf": {
+      "bytes": 9113514592,
+      "sha256": "8aa36463b81d8f093585633e457ada41f8be4cb45685dfe71c775b3001a56a55",
+      "parts": [
+        {
+          "name": "high-candidate.gguf.part001",
+          "bytes": 1900000000,
+          "sha256": "dbcff719db9af7ca20d76468a55b1dcd5ec88f29eacf19bbd39e2eafc701dccf"
+        },
+        {
+          "name": "high-candidate.gguf.part002",
+          "bytes": 1900000000,
+          "sha256": "a3fd2d2aba68dd160362d27a499cd13004949682f12ee1e08075453ff34e94a2"
+        },
+        {
+          "name": "high-candidate.gguf.part003",
+          "bytes": 1900000000,
+          "sha256": "0560993be7f0eddeb4e68ce6271c4a12394cb337d5fb56f52d360f828c6894f6"
+        },
+        {
+          "name": "high-candidate.gguf.part004",
+          "bytes": 1900000000,
+          "sha256": "d69230c749e22623bc05d9a117364a2e5b83144660767525278a7dc86ef054f7"
+        },
+        {
+          "name": "high-candidate.gguf.part005",
+          "bytes": 1513514592,
+          "sha256": "4acc42f4ead319d843a4f959992b66a6c58625c93bdaea71abccdb60690f0738"
+        }
+      ]
+    },
+    "high_noise_model.safetensors": {
+      "bytes": 1226977424,
+      "sha256": "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e",
+      "parts": [
+        {
+          "name": "high_noise_model.safetensors.part001",
+          "bytes": 1226977424,
+          "sha256": "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e"
+        }
+      ]
+    },
+    "high-physalign-native.safetensors": {
+      "bytes": 613564320,
+      "sha256": "3ac589a40b921c2a1f9982dce9e1adb7947bcfcbce0dede3d1f251cba07b9803",
+      "parts": [
+        {
+          "name": "high-physalign-native.safetensors.part001",
+          "bytes": 613564320,
+          "sha256": "3ac589a40b921c2a1f9982dce9e1adb7947bcfcbce0dede3d1f251cba07b9803"
+        }
+      ]
+    },
+    "low-candidate.gguf": {
+      "bytes": 9113514592,
+      "sha256": "af93216da8b1f7c7e65e3542db4a5139f3bed0e49c28af58b69e1d6fc7860fdf",
+      "parts": [
+        {
+          "name": "low-candidate.gguf.part001",
+          "bytes": 1900000000,
+          "sha256": "c59403b174b86ef3def07fbb09f0754633a02cbb6944b4f90f67d18529af2172"
+        },
+        {
+          "name": "low-candidate.gguf.part002",
+          "bytes": 1900000000,
+          "sha256": "fc85ef93e8f2c66a5a8ae93822c67edba8fb4e34922c3466101063aeb041984d"
+        },
+        {
+          "name": "low-candidate.gguf.part003",
+          "bytes": 1900000000,
+          "sha256": "a873dbfe3ffcb056ecc6b13646897bc98affa44fa49e17efdb700ef69b30fd5d"
+        },
+        {
+          "name": "low-candidate.gguf.part004",
+          "bytes": 1900000000,
+          "sha256": "8856450649b89ec39acd66c568a4019627aa5ccdcd7e6fade6254e7972ac1b60"
+        },
+        {
+          "name": "low-candidate.gguf.part005",
+          "bytes": 1513514592,
+          "sha256": "02711275c854b08ecb992fd95aeb88c24a74afb826cd7ee893cb7687df81ca56"
+        }
+      ]
+    },
+    "low_noise_model.safetensors": {
+      "bytes": 1226977424,
+      "sha256": "024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9",
+      "parts": [
+        {
+          "name": "low_noise_model.safetensors.part001",
+          "bytes": 1226977424,
+          "sha256": "024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9"
+        }
+      ]
+    },
+    "low-physalign-native.safetensors": {
+      "bytes": 613564320,
+      "sha256": "44e4d3ea15fdeaea69a93e3f6a6815824fee61d410ffe3297e9e96e84bd054cf",
+      "parts": [
+        {
+          "name": "low-physalign-native.safetensors.part001",
+          "bytes": 613564320,
+          "sha256": "44e4d3ea15fdeaea69a93e3f6a6815824fee61d410ffe3297e9e96e84bd054cf"
+        }
+      ]
+    }
+  }
+}

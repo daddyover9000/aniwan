@@ -1,0 +1,92 @@
+namespace worldsmith
+
+@derive(Copy, Eq, std.Json)
+pub enum Intent {
+    Neutral
+    Noncontact
+    Locomotion
+    PowerUp
+    LeftContact
+    RightContact
+    ExchangeLeft
+    ExchangeRight
+    ReactionLeft
+    ReactionRight
+}
+
+@derive(Copy, Eq, std.Json)
+pub enum Side {
+    None
+    Left
+    Right
+}
+
+@derive(Copy, std.Json)
+pub struct Shot {
+    intent: Intent
+    first: u64
+    second: u64
+    prior: Side
+    source_verified: bool
+    continuity_verified: bool
+    approved: bool
+    native: bool
+}
+
+@derive(Copy, std.Json)
+pub struct Decision {
+    valid: bool
+    first_from: Side
+    second_from: Side
+    reacts: Side
+}
+
+pub fn decide(s: Shot) -> Decision {
+    let d = Decision { valid: false, first_from: .None, second_from: .None, reacts: .None }
+    if !s.source_verified || !s.continuity_verified || !s.approved || !s.native { return d }
+    let i = s.intent
+    if i == Intent.ReactionLeft || i == Intent.ReactionRight {
+        if s.first != 0 || s.second != 0 { return d }
+        if i == Intent.ReactionLeft && s.prior == Side.Right { d.reacts = .Left }
+        if i == Intent.ReactionRight && s.prior == Side.Left { d.reacts = .Right }
+        d.valid = d.reacts != Side.None
+        return d
+    }
+    if s.prior != Side.None { return d }
+    if i == Intent.Neutral || i == Intent.Noncontact || i == Intent.Locomotion || i == Intent.PowerUp {
+        d.valid = s.first == 0 && s.second == 0
+        return d
+    }
+    if s.first < 2 || s.first > 14 { return d }
+    if i == Intent.ExchangeLeft || i == Intent.ExchangeRight {
+        if s.second < s.first + 3 || s.second > 14 { return d }
+        if i == Intent.ExchangeLeft { d.second_from = .Right } else { d.second_from = .Left }
+    } else if s.second != 0 { return d }
+    if i == Intent.LeftContact || i == Intent.ExchangeLeft { d.first_from = .Left } else { d.first_from = .Right }
+    d.valid = true
+    d
+}
+
+test "exchange leaves recovery frames" {
+    let s = Shot { intent: .ExchangeRight, first: 4, second: 11, prior: .None, source_verified: true, continuity_verified: true, approved: true, native: true }
+    let d = decide(s)
+    assert d.valid && d.first_from == Side.Right && d.second_from == Side.Left
+    s.second = 6
+    assert !decide(s).valid
+    s.second = 11
+    s.approved = false
+    assert !decide(s).valid
+}
+
+test "reaction requires incoming contact" {
+    let s = Shot { intent: .ReactionRight, first: 0, second: 0, prior: .Left, source_verified: true, continuity_verified: true, approved: true, native: true }
+    assert decide(s).valid
+    s.prior = .Right
+    assert !decide(s).valid
+    s.intent = .Neutral
+    s.prior = .None
+    assert decide(s).valid
+    s.first = 8
+    assert !decide(s).valid
+}
+

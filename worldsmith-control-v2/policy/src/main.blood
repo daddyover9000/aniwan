@@ -1,0 +1,158 @@
+namespace worldsmith
+
+@derive(Copy, Eq, std.Json)
+pub enum Look {
+    Natural
+    Clay
+    Anime
+    Dialogue
+    Dynamics
+}
+
+@derive(Copy, std.Json)
+pub struct Quality {
+    look: Look
+    stable: bool
+    identity: bool
+    causal: bool
+    visible: bool
+    contact_ok: bool
+    mouths: bool
+    listener: bool
+    balanced: bool
+    limbs: u64
+    checked: u64
+    penetrations: u64
+    native_frames: bool
+}
+
+pub fn quality(q: Quality) -> bool {
+    if !q.stable || !q.identity || !q.causal || !q.visible || !q.native_frames { return false }
+    if q.penetrations != 0 || q.checked != q.limbs { return false }
+    if q.look == Look.Dialogue && (!q.mouths || !q.listener) { return false }
+    if q.look == Look.Dynamics && (q.limbs == 0 || !q.contact_ok || !q.balanced) { return false }
+    if q.look == Look.Clay && !q.balanced { return false }
+    if q.look == Look.Anime && !q.contact_ok { return false }
+    true
+}
+
+pub fn digest(text: str) -> str {
+    std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(text)))
+}
+
+pub fn cue(s: Shot, d: Decision) -> str {
+    if !d.valid { return "HOLD" }
+    if s.intent == Intent.Neutral { return "Hold a stable composition. No contact." }
+    if s.intent == Intent.Noncontact { return "Keep visible separation throughout the action." }
+    if s.intent == Intent.Locomotion { return "Transfer weight through planted feet. No collision." }
+    if s.intent == Intent.PowerUp { return "Show a continuous change in light and silhouette without contact." }
+    if d.reacts == Side.Left { return "Left subject recovers from the prior impact. No new strike." }
+    if d.reacts == Side.Right { return "Right subject recovers from the prior impact. No new strike." }
+    let a = s.first + 1
+    let b = s.second + 1
+    let left = "Left initiates contact. Right yields after impact. Show separation and recovery."
+    let right = "Right initiates contact. Left yields after impact. Show separation and recovery."
+    if d.second_from == Side.Left { return "Frame $a: $right Frame $b: $left" }
+    if d.second_from == Side.Right { return "Frame $a: $left Frame $b: $right" }
+    if d.first_from == Side.Left { return "Frame $a: $left" }
+    "Frame $a: $right"
+}
+
+@derive(std.Json)
+pub struct Request {
+    shot: Shot
+    qa: Quality
+    prompt: str
+    source_hash: str
+    prior_end: str
+    number: u64
+    count: u64
+    stage: str
+    completed: u64
+    previous_reviewed: bool
+    sm: u64
+    host: u64
+    vram: u64
+    disk: u64
+    total: u64
+    exclusive: bool
+    driver: u64
+    free_tier: bool
+    width: u64
+    height: u64
+    frames: u64
+    fps: u64
+}
+
+@derive(std.Json)
+pub struct Plan {
+    status: str
+    prompt: str
+    stage: str
+    expert: str
+    first: u64
+    last: u64
+    total_frames: u64
+    resources: bool
+    argv: str
+    proof: str
+}
+
+pub fn plan(r: Request, source: str, proof: str) -> Plan {
+    let bad = Plan { status: "Hold", prompt: "", stage: "", expert: "", first: 0, last: 0, total_frames: 0, resources: false, argv: "", proof: "" }
+    let d = decide(r.shot)
+    if !d.valid || !quality(r.qa) || r.number == 0 || r.number > r.count || r.count > 10000 { return bad }
+    if r.prompt.trim() == "" || r.source_hash != source || source == digest("") { return bad }
+    if r.number == 1 && (r.prior_end != "" || r.shot.prior != Side.None) { return bad }
+    if r.number > 1 && r.prior_end != source { return bad }
+    if r.width != 512 || r.height != 640 || r.frames != 17 || r.fps != 8 { return bad }
+    let n = r.completed
+    let phases = ["encode", "condition", "prepare", "step1", "step2", "step3", "step4", "decode"]
+    if n >= 8 || (n > 0 && !r.previous_reviewed) { return bad }
+    let step = phases[n]
+    if step != r.stage { return bad }
+    let role = if n == 3 || n == 4 { "high" } else if n == 5 || n == 6 { "low" } else { "none" }
+    let ready = r.sm == 75 && r.driver >= 580 && r.free_tier && r.exclusive && r.host >= 8192 && r.vram >= 13312 && r.disk >= 8192 && r.disk <= r.total && r.disk > r.total / 5
+    let text = cue(r.shot, d)
+    let start = (r.number - 1) * 16
+    let prompt = r.prompt
+    Plan { status: "PlanOnly", prompt: "$prompt $text", stage: step, expert: role, first: start, last: start + 16, total_frames: r.count * 16 + 1, resources: ready, argv: "sd-cli -M dgl --script $step.dgl --run-once on --backend cuda0 --params-backend disk --mmap --max-vram cuda0=11 --max-ram 6 --disable-prefetch --vae-tiling --temporal-tiling --threads 2 --lora-apply-mode forward -v", proof }
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    provide { std.sys.Host } {
+        let approval = std.sys.Stdio.read_all_bytes(256)?.to_str()?
+        let text = std.sys.Fs.read_text("request.json")?
+        let pin = digest(text)
+        if approval.trim() != pin { std.sys.Stdio.write_out("HOLD review")?; return }
+        let r = std.json.decode<Request>(text)?
+        let source = std.enc.hex_32(std.crypto.sha256(std.sys.Fs.read("source.bin")?))
+        let result = plan(r, source, pin)
+        let body = std.json.encode(result)
+        if result.status == "Hold" { std.sys.Stdio.write_out("HOLD policy")?; return }
+        let path = "$pin.plan"
+        if std.sys.Fs.exists(path)? {
+            if std.sys.Fs.read_text(path)? != body { std.sys.Stdio.write_out("HOLD checkpoint")?; return }
+        } else {
+            let tmp = "$pin.partial"
+            if std.sys.Fs.exists(tmp)? { std.sys.Stdio.write_out("HOLD interrupted")?; return }
+            std.sys.Fs.write(tmp, std.bytes.of_str(body))?
+            if std.sys.Fs.read_text(tmp)? != body { std.sys.Stdio.write_out("HOLD readback")?; return }
+            std.sys.Fs.rename(tmp, path)?
+        }
+        std.sys.Stdio.write_out(body)?
+    }
+}
+
+test "style evidence remains opt in" {
+    let q = Quality { look: .Dialogue, stable: true, identity: true, causal: true, visible: true, contact_ok: true, mouths: false, listener: true, balanced: true, limbs: 5, checked: 5, penetrations: 0, native_frames: true }
+    assert !quality(q)
+    q.mouths = true
+    assert quality(q)
+    q.look = .Dynamics
+    q.checked = 4
+    assert !quality(q)
+    q.checked = 5
+    q.penetrations = 1
+    assert !quality(q)
+}
