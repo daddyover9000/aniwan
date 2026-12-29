@@ -1,0 +1,37 @@
+name: AniWan SM75 compile only
+"on":
+  workflow_dispatch:
+    inputs:
+      retain_bundle:
+        description: 'Upload the one-day bundle only after checking available included artifact storage'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: aniwan-sm75-compile
+  cancel-in-progress: false
+jobs:
+  compile:
+    if: github.event.repository.private == false && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile and inspect without GPU
+        working-directory: colab/t4-v1
+        run: bash ci/build.sh
+      - name: Retain reviewed binary bundle
+        if: inputs.retain_bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: aniwan-sm75-${{ github.sha }}
+          path: |
+            colab/t4-v1/aniwan-sm75.tar.gz
+            colab/t4-v1/aniwan-sm75.tar.gz.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
