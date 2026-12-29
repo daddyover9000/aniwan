@@ -109,14 +109,14 @@ pub fn plan(r: Request, source: str, proof: str) -> Plan {
     let n = r.completed
     let phases = ["encode", "condition", "prepare", "step1", "step2", "step3", "step4", "decode"]
     if n >= 8 || (n > 0 && !r.previous_reviewed) { return bad }
-    let step = phases[n]
+    let step = phases[n].clone()
     if step != r.stage { return bad }
     let role = if n == 3 || n == 4 { "high" } else if n == 5 || n == 6 { "low" } else { "none" }
     let ready = r.sm == 75 && r.driver >= 580 && r.free_tier && r.exclusive && r.host >= 8192 && r.vram >= 13312 && r.disk >= 8192 && r.disk <= r.total && r.disk > r.total / 5
     let text = cue(r.shot, d)
     let start = (r.number - 1) * 16
     let prompt = r.prompt
-    Plan { status: "PlanOnly", prompt: "$prompt $text", stage: step, expert: role, first: start, last: start + 16, total_frames: r.count * 16 + 1, resources: ready, argv: "sd-cli -M dgl --script $step.dgl --run-once on --backend cuda0 --params-backend disk --mmap --max-vram cuda0=11 --max-ram 6 --disable-prefetch --vae-tiling --temporal-tiling --threads 2 --lora-apply-mode forward -v", proof }
+    Plan { status: "PlanOnly", prompt: "$prompt $text", stage: step.clone(), expert: role, first: start, last: start + 16, total_frames: r.count * 16 + 1, resources: ready, argv: "sd-cli -M dgl --script $step.dgl --run-once on --backend cuda0 --params-backend disk --mmap --max-vram cuda0=11 --max-ram 6 --disable-prefetch --vae-tiling --temporal-tiling --threads 2 --lora-apply-mode forward -v", proof: proof.clone() }
 }
 
 pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
@@ -155,4 +155,15 @@ test "style evidence remains opt in" {
     q.checked = 5
     q.penetrations = 1
     assert !quality(q)
+}
+
+test "canonical digest and replay timing" {
+    assert digest("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    let s = Shot { intent: .ExchangeLeft, first: 3, second: 9, prior: .None, source_verified: true, continuity_verified: true, approved: true, native: true }
+    assert cue(s, decide(s)) == "Frame 4: Left initiates contact. Right yields after impact. Show separation and recovery. Frame 10: Right initiates contact. Left yields after impact. Show separation and recovery."
+    s.intent = .PowerUp
+    assert cue(s, decide(s)) == "HOLD"
+    s.first = 0
+    s.second = 0
+    assert cue(s, decide(s)) == "Show a continuous change in light and silhouette without contact."
 }
