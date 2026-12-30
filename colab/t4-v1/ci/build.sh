@@ -12,6 +12,14 @@ test "$(git -C engine rev-parse HEAD)" = "$sd"
 test "$(git -C engine rev-parse HEAD:ggml)" = "$gg"
 git -C engine submodule update --init --depth=1 -- ggml
 test "$(git -C engine/ggml rev-parse HEAD)" = "$gg"
+# Only the explicitly designated diagnostic commit uses this path.
+if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_WORKFLOW:-}" == 'AniWan SM75 compile only' && "$(git log -1 --format=%s)" == 'Measure SM75 profiler build 01 without retaining artifacts' ]]; then
+  kit="$GITHUB_WORKSPACE/tools/graph-profile-01"
+  python3 -B "$kit/test_profile.py"
+  echo "e558f2acf83b553515326aa681f7fb188344c0a592da06fd2074c88b45565759  $kit/profile.patch" | sha256sum -c -
+  git -C engine apply "$kit/profile.patch"
+  export PROFILE_CHECK_01=1
+fi
 export CUDA_HOME="$PWD/cuda"
 python3 ci/toolkit.py "$CUDA_HOME"
 export PATH="$CUDA_HOME/bin:$PATH" CUDACXX="$CUDA_HOME/bin/nvcc"
@@ -25,6 +33,14 @@ cmake -S engine -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=7
  -DSD_BUILD_SHARED_LIBS=OFF -DSD_BUILD_SHARED_GGML_LIB=OFF -DGGML_CUDA_NCCL=OFF -DBUILD_SHARED_LIBS=OFF -DGGML_STATIC=OFF -DCMAKE_SKIP_RPATH=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 python3 ci/inspect_flags.py build/compile_commands.json
 cmake --build build --target sd-cli --parallel 2
+if [[ "${PROFILE_CHECK_01:-}" == 1 ]]; then
+  cuobjdump --list-elf build/bin/sd-cli > device.txt
+  grep -q sm_75 device.txt
+  strings build/bin/sd-cli > binary.strings
+  grep -q 'AW DONE 42' binary.strings
+  sha256sum build/bin/sd-cli
+  exit 0
+fi
 mkdir -p bundle/bin bundle/lib bundle/licenses
 cp build/bin/sd-cli bundle/bin/
 c++ -O2 -std=c++17 -ffp-contract=off -Iengine/ggml/include rows.cpp build/ggml/src/libggml-base.a -fopenmp -pthread -ldl -lm -o bundle/bin/rows

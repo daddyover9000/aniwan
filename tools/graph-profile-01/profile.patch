@@ -1,0 +1,86 @@
+--- a/src/core/execution_engine.cpp
++++ b/src/core/execution_engine.cpp
+@@ -1,3 +1,5 @@
++#include <cstdio>
++#include <cstdlib>
+ #include "core/execution_engine.h"
+ 
+ #include <algorithm>
+@@ -564,6 +566,50 @@
+         auto manager            = manager_;
+         const bool can_segment  = session_.can_segment_graph() && !sd_backend_is_cpu(session_.backend_) &&
+                                   cached_plan.valid && cached_plan.has_cuts && cached_plan.segments.size() > 1;
++
++        {
++            if (!can_segment || is_multi_device() || !sd_backend_is(session_.backend_, "CUDA") ||
++                cached_plan.segments.size()!=42) std::_Exit(79);
++            SegmentWeightPipeline probe(manager, session_.backend_, session_.owner_id(),
++                                        graph,cached_plan,params_tensor_set_,false);
++            std::map<const ggml_tensor*,size_t> last_use;
++            for(size_t i=0;i<42;++i) for(auto p:probe.params(i)) last_use[p]=i;
++            std::map<std::string,size_t> cuts;
++            for(size_t i=0;i<42;++i){
++                const auto& s=cached_plan.segments[i];
++                size_t in=0,out=0,weights_bytes=0,retire=0;
++                for(auto p:probe.params(i)){
++                    weights_bytes+=ggml_nbytes(p);
++                    if(last_use.at(p)==i) retire+=ggml_nbytes(p);
++                }
++                for(const auto& name:s.live_cut_names) {
++                    if(!cuts.count(name)) continue;
++                    in+=cuts.at(name);
++                }
++                for(const auto& ref:s.input_refs)
++                    if(ref.type==ggml_graph_cut::Segment::INPUT_PREVIOUS_CUT && !cuts.count(ref.display_name)) std::_Exit(80);
++                ggml_context* ctx=nullptr;
++                auto g=ggml_graph_cut::build_segment_graph(graph,s,&ctx);
++                if(!ctx || !g) std::_Exit(81);
++                std::unordered_set<const ggml_tensor*> external;
++                for(int j:s.output_node_indices){
++                    auto t=ggml_graph_node(graph,j);
++                    if(ggml_graph_cut::is_graph_cut_tensor(t) && s.future_cut_names.count(t->name)){
++                        cuts[t->name]=ggml_nbytes(t);
++                        out+=ggml_nbytes(t);
++                        if(GraphCutTensorCache::can_bind_output(session_.backend_,t)) external.insert(t);
++                    }
++                }
++                std::fprintf(stderr,"AW BEGIN %zu %zu %zu %zu %zu\n",i,in,out,weights_bytes,retire);
++                auto m=measure(g,&external);
++                if(m.buffers.empty()) std::_Exit(82);
++                std::fprintf(stderr,"AW END %zu %zu %zu\n",i,m.buffers.front().bytes,m.buffers.front().scratch_bytes);
++                ggml_free(ctx);
++            }
++            std::fprintf(stderr,"AW DONE 42\n");
++            std::fflush(stderr);
++            std::_Exit(78);
++        }
+         // Skip the whole-graph probe when the same layout still exceeds the budget.
+         // A fit always needs a fresh measurement with the current tensor bindings.
+         const bool use_hint = can_segment && !is_multi_device();
+--- a/src/core/compute_workspace.cpp
++++ b/src/core/compute_workspace.cpp
+@@ -1,3 +1,5 @@
++#include <cstdio>
++#include <cstdlib>
+ #include "core/compute_workspace.h"
+ 
+ #include <algorithm>
+@@ -312,6 +314,18 @@
+         std::vector<size_t> sizes(extra_backends_.size() + 2);
+         try {
+             ggml_backend_sched_reserve_size(scheduler, copy_graph, sizes.data());
++            for(int i=0;i<ggml_backend_sched_get_n_backends(scheduler);++i)
++                std::fprintf(stderr,"AW BUF %s %zu\n",ggml_backend_name(ggml_backend_sched_get_backend(scheduler,i)),sizes.at(i));
++            for(int i=0;i<ggml_graph_n_nodes(copy_graph);++i){
++                auto t=ggml_graph_node(copy_graph,i);
++                if(t->op==GGML_OP_FLASH_ATTN_EXT || t->op==GGML_OP_SOFT_MAX){
++                    auto be=ggml_backend_sched_get_tensor_backend(scheduler,t);
++                    auto q=t->src[0];
++                    std::fprintf(stderr,"AW OP %s %s %lld %lld %lld %lld %lld\n",
++                       t->op==GGML_OP_FLASH_ATTN_EXT?"FLASH":"SOFTMAX",be?ggml_backend_name(be):"UNKNOWN",
++                       (long long)q->ne[0],(long long)q->ne[1],(long long)q->ne[2],(long long)q->ne[3],t->src[1]?(long long)t->src[1]->ne[1]:-1LL);
++                }
++            }
+         } catch (...) {
+             measurement.reset();
+             throw;
